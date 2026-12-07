@@ -45,11 +45,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24 (required by Capacitor 9)
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: '24'
 
       - name: Setup Java 21 (for Android Gradle)
         uses: actions/setup-java@v4
@@ -59,17 +58,21 @@ jobs:
 
       - name: Install dependencies & sync Android
         run: |
-          npm ci
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
           npm run build
           npx cap sync android
 
-      - name: Compile Installable Android APK
+      - name: Accept Android SDK licenses & Compile APK
         env:
           APP_VER: ${{ needs.meta.outputs.version }}
         run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "../TIS-GradeSheet_${APP_VER}.apk"
           ls -lh "../TIS-GradeSheet_${APP_VER}.apk"
 
@@ -87,15 +90,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24 (required by Capacitor 9)
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: '24'
 
       - name: Install dependencies & sync iOS
         run: |
-          npm ci
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
           npm run build
           npx cap sync ios
 
@@ -103,6 +106,7 @@ jobs:
         env:
           APP_VER: ${{ needs.meta.outputs.version }}
         run: |
+          xcodebuild -version
           cd ios/App
           xcodebuild \
             -project App.xcodeproj \
