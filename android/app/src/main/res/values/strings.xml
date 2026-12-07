@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TIS GradeSheet</string>
+    <string name="title_activity_main">TIS GradeSheet</string>
+    <string name="package_name">kh.edu.tis.gradesheet</string>
+    <string name="custom_url_scheme">kh.edu.tis.gradesheet</string>
+</resources>

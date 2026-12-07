@@ -1,0 +1,155 @@
+name: Build TIS Android APK & iPhone IPA (100% Free)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'App Version (e.g. 2.1.0 — leave blank to use package.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  meta:
+    name: Resolve App Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          RAW_VER="${{ inputs.release_version }}"
+          if [ -z "$RAW_VER" ]; then
+            RAW_VER="$PKG_VER"
+          fi
+          CLEAN_VER="${RAW_VER#v}"
+          echo "version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$CLEAN_VER" >> "$GITHUB_OUTPUT"
+
+  build-android-apk:
+    name: Build Android (.apk)
+    needs: [meta]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21 (for Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies & sync Android
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Compile Installable Android APK
+        env:
+          APP_VER: ${{ needs.meta.outputs.version }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "../TIS-GradeSheet_${APP_VER}.apk"
+          ls -lh "../TIS-GradeSheet_${APP_VER}.apk"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIS-GradeSheet-Android-APK
+          path: TIS-GradeSheet_*.apk
+
+  build-ios-ipa:
+    name: Build iPhone (.ipa)
+    needs: [meta]
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & sync iOS
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+
+      - name: Compile iOS ARM64 App & Package .IPA
+        env:
+          APP_VER: ${{ needs.meta.outputs.version }}
+        run: |
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          zip -qry "../../TIS-GradeSheet_${APP_VER}.ipa" Payload
+          ls -lh "../../TIS-GradeSheet_${APP_VER}.ipa"
+
+      - name: Upload iPhone IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIS-GradeSheet-iPhone-IPA
+          path: TIS-GradeSheet_*.ipa
+
+  publish-github-release:
+    name: Publish Free Direct Download Links (.apk & .ipa)
+    needs: [meta, build-android-apk, build-ios-ipa]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TIS-GradeSheet-Android-APK
+          path: release-files
+      - uses: actions/download-artifact@v4
+        with:
+          name: TIS-GradeSheet-iPhone-IPA
+          path: release-files
+      - name: Create / Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: "TIS GradeSheet ${{ needs.meta.outputs.tag }} (Android .APK & iPhone .IPA)"
+          body: |
+            ## 📲 TIS GradeSheet Studio — Mobile Apps (${{ needs.meta.outputs.tag }})
+            - **Android (`.apk`)**: ទាញយក `TIS-GradeSheet_${{ needs.meta.outputs.version }}.apk` រួចចុចដំឡើងផ្ទាល់លើទូរស័ព្ទ Android។
+            - **iPhone (`.ipa`)**: ទាញយក `TIS-GradeSheet_${{ needs.meta.outputs.version }}.ipa` (ដំឡើងតាម Sideloadly / AltStore / ESign / Scarlet / Apple Signing)។
+            - កម្មវិធីទាំង ២ ភ្ជាប់ផ្ទាល់ទៅ Cloud សាលា TIS និងលោតជូនដំណឹង Update ស្វ័យប្រវត្តិរៀងរាល់ពេលមានកំណែថ្មី!
+          files: |
+            release-files/TIS-GradeSheet_*.apk
+            release-files/TIS-GradeSheet_*.ipa

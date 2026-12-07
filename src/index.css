@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --tis-pink: #E5007E;
+    --tis-pink-soft: #FF5FB1;
+    --tis-plum: #3A0B2E;
+    --tis-gold: #F5C04A;
+    --tis-gold-deep: #C98A1B;
+    --tis-cream: #FFF7EC;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Kantumruy Pro', 'Khmer OS Siemreap', 'Siemreap', sans-serif;
+    line-height: 1.65;
+  }
+}
+
+.font-khmer {
+  font-family: 'Kantumruy Pro', 'Khmer OS Siemreap', 'Siemreap', sans-serif;
+  line-height: 1.75;
+}
+
+/* Official Cambodian Administrative Document Fonts */
+.font-moul {
+  font-family: 'Khmer OS Muol Light', 'Khmer OS Muol', 'Moul', serif;
+  font-weight: 400 !important;
+  line-height: 1.85;
+  letter-spacing: 0 !important;
+}
+
+.font-official {
+  font-family: 'Khmer OS Siemreap', 'Khmer OS Battambang', 'Siemreap', 'Battambang', 'Times New Roman', serif;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+
+.font-official-bold {
+  font-family: 'Khmer OS Battambang', 'Battambang', 'Khmer OS Siemreap', 'Times New Roman', serif;
+  font-weight: 700;
+  line-height: 1.65;
+}
+
+.font-tacteing {
+  font-family: 'Tacteing', serif;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.font-cert-display {
+  font-family: 'Cinzel', 'Times New Roman', Georgia, serif;
+}
+
+.font-cert-serif {
+  font-family: 'Playfair Display', 'Times New Roman', Georgia, serif;
+}
+
+.font-cert-script {
+  font-family: 'Alex Brush', 'Great Vibes', 'Playfair Display', cursive;
+  font-weight: 400;
+}
+
+.font-cert-body {
+  font-family: 'Cormorant Garamond', 'Playfair Display', 'Times New Roman', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dribbble-style diagonal hatched capsule track for mobile progress charts */
+.bg-hatch-track {
+  background-color: rgba(255, 255, 255, 0.72);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 163, 184, 0.22) 0px,
+    rgba(148, 163, 184, 0.22) 2.5px,
+    transparent 2.5px,
+    transparent 7px
+  );
+}
+
+/* Clean Excel-like number cells without browser up/down spinners */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+@keyframes rowFlash {
+  0%, 100% {
+    background-color: transparent;
+  }
+  25%, 65% {
+    background-color: rgba(229, 0, 126, 0.14);
+  }
+}
+
+.animate-row-flash {
+  animation: rowFlash 1.8s ease-in-out;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Official A4 Sheet Print Styles */
+.print-page {
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.16);
+}
+
+.print-table {
+  border-collapse: collapse;
+  width: 100%;
+  border: 1.5px solid #0F172A;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid #1E293B;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box !important;
+  }
+
+  html,
+  body,
+  #root {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  /* Strip ALL outer app layout spacing so nothing pushes the A4 page down */
+  .print-root,
+  .print-main,
+  .print-wrapper,
+  .print-container {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    background: #FFFFFF !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-wrapper > *,
+  .print-container > * + * {
+    margin: 0 !important;
+  }
+
+  .print-page {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Exact A4 Portrait: 210mm x 295mm (2mm safety buffer under 297mm prevents blank page 2) */
+  .print-page-portrait {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: 295mm !important;
+    min-height: 295mm !important;
+    max-height: 295mm !important;
+    padding: 8mm !important;
+    overflow: hidden !important;
+  }
+
+  /* Exact A4 Landscape: 297mm x 208mm (2mm safety buffer under 210mm prevents blank page 2) */
+  .print-page-landscape {
+    width: 297mm !important;
+    max-width: 297mm !important;
+    height: 208mm !important;
+    min-height: 208mm !important;
+    max-height: 208mm !important;
+    padding: 7mm !important;
+    overflow: hidden !important;
+  }
+
+  .print-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .cert-item {
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .cert-item:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .certificate-page {
+    width: 297mm !important;
+    max-width: 297mm !important;
+    height: 208mm !important;
+    min-height: 208mm !important;
+    max-height: 208mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    page-break-after: auto !important;
+    break-after: auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .report-card-page {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 10mm !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

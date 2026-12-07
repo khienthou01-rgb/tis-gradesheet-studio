@@ -1,0 +1,7 @@
+start-tis-tool.bat
+*.log
+.env.local
+android
+ios
+assets
+.github
