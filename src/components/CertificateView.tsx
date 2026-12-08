@@ -1003,6 +1003,48 @@ const ScallopedGoldSeal: React.FC<{
 };
 
 /* ============================================================================
+ * OFFICIAL ACCREDITATION LOCKUP: MoEYS CAMBODIA + OFFICIAL CAMBRIDGE LOGO
+ * Uses unmodified official vector SVGs (original colors, shield, & wordmark)
+ * ==========================================================================*/
+const PartnerAccreditationLockup: React.FC<{
+  showMoeys: boolean;
+  showCambridge: boolean;
+  compact?: boolean;
+}> = ({ showMoeys, showCambridge, compact = false }) => {
+  if (!showMoeys && !showCambridge) return null;
+
+  return (
+    <div className="inline-flex items-center gap-2.5 select-none pointer-events-none">
+      {showMoeys && (
+        <img
+          src="/moeys-logo.svg"
+          alt="Ministry of Education, Youth and Sport Cambodia"
+          className={compact ? 'h-[48px] w-auto object-contain shrink-0' : 'h-[56px] w-auto object-contain shrink-0'}
+        />
+      )}
+      {showCambridge && (
+        <div className="flex flex-col items-start text-left">
+          <img
+            src="/cambridge-logo.svg"
+            alt="Cambridge"
+            className={compact ? 'h-[22px] w-auto object-contain shrink-0' : 'h-[26px] w-auto object-contain shrink-0'}
+          />
+          <div
+            className={
+              compact
+                ? 'font-sans font-semibold text-[#1D1E1C] text-[11px] leading-tight mt-[3px] whitespace-nowrap'
+                : 'font-sans font-semibold text-[#1D1E1C] text-[13px] leading-tight mt-[4px] whitespace-nowrap'
+            }
+          >
+            English Educational
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ============================================================================
  * SINGLE A4 LANDSCAPE CERTIFICATE PAGE — STYLE 1: MODERN SWEEPING WAVE (DEFAULT)
  * ==========================================================================*/
 const ModernWaveCertificatePage: React.FC<{
@@ -1014,6 +1056,8 @@ const ModernWaveCertificatePage: React.FC<{
   preset: AwardPreset;
   showStats: boolean;
   showKingdomHeader: boolean;
+  showMoeysLogo: boolean;
+  showCambridgeLogo: boolean;
   customKhNote: string;
   customEnNote: string;
   principalDisplay: string;
@@ -1029,6 +1073,8 @@ const ModernWaveCertificatePage: React.FC<{
   preset,
   showStats,
   showKingdomHeader,
+  showMoeysLogo,
+  showCambridgeLogo,
   customKhNote,
   customEnNote,
   principalDisplay,
@@ -1059,6 +1105,9 @@ const ModernWaveCertificatePage: React.FC<{
   const medallionSub =
     showStats && result.grade !== '—' ? `GRADE ${result.grade}` : String(sheet.year);
 
+  const hasPartnerLogos = showMoeysLogo || showCambridgeLogo;
+  const isKhmerMottoLayout = template !== 'english' && showKingdomHeader;
+
   return (
     <div className="certificate-page print-page relative mx-auto w-[1123px] h-[794px] overflow-hidden bg-white">
       {/* Sweeping Left Wave + Embossed White Geometric Facets + Flowing Gold Silk Line */}
@@ -1077,8 +1126,34 @@ const ModernWaveCertificatePage: React.FC<{
         No. {serialCode}
       </div>
 
-      {/* Signature Top-Right Ornate Gold & Crimson Award Medallion (balanced with TIS Logo) */}
-      <div className="absolute top-[44px] right-[44px] z-20">
+      {/* Partner Accreditation Lockup (MoEYS + Cambridge English Educational Partner) */}
+      {hasPartnerLogos && !isKhmerMottoLayout && (
+        <div className="absolute top-[46px] left-[192px] z-20">
+          <PartnerAccreditationLockup
+            showMoeys={showMoeysLogo}
+            showCambridge={showCambridgeLogo}
+          />
+        </div>
+      )}
+
+      {hasPartnerLogos && isKhmerMottoLayout && (
+        <div className="absolute top-[46px] right-[44px] z-20">
+          <PartnerAccreditationLockup
+            showMoeys={showMoeysLogo}
+            showCambridge={showCambridgeLogo}
+            compact
+          />
+        </div>
+      )}
+
+      {/* Signature Top-Right Ornate Gold & Crimson Award Medallion */}
+      <div
+        className={
+          hasPartnerLogos && isKhmerMottoLayout
+            ? 'absolute top-[118px] right-[62px] z-20 scale-[0.86] origin-top-right'
+            : 'absolute top-[44px] right-[44px] z-20'
+        }
+      >
         <TopRightAwardMedallion
           theme={theme}
           mainText={medallionMain}
@@ -1088,7 +1163,7 @@ const ModernWaveCertificatePage: React.FC<{
       </div>
 
       {/* Official Top-Left TIS School Crest Block (Authentic Cambodian School Standard for Khmer & Bilingual with National Motto) */}
-      {template !== 'english' && showKingdomHeader && (
+      {isKhmerMottoLayout && (
         <div className="absolute top-[36px] left-[162px] z-20 w-[212px] flex flex-col items-center text-center">
           <img
             src="/tis-logo.png"
@@ -1404,6 +1479,8 @@ const RoyalFramedCertificatePage: React.FC<{
   preset: AwardPreset;
   showStats: boolean;
   showKingdomHeader: boolean;
+  showMoeysLogo: boolean;
+  showCambridgeLogo: boolean;
   customKhNote: string;
   customEnNote: string;
   principalDisplay: string;
@@ -1419,6 +1496,8 @@ const RoyalFramedCertificatePage: React.FC<{
   preset,
   showStats,
   showKingdomHeader,
+  showMoeysLogo,
+  showCambridgeLogo,
   customKhNote,
   customEnNote,
   principalDisplay,
@@ -1460,9 +1539,19 @@ const RoyalFramedCertificatePage: React.FC<{
       />
 
       <div className="relative z-10 w-full h-full px-[86px] py-[62px] flex flex-col justify-between">
-        <div className="absolute top-[62px] right-[142px] text-[10px] font-semibold tracking-wider text-slate-400 tabular-nums">
+        <div className="absolute top-[54px] right-[132px] text-[10px] font-semibold tracking-wider text-slate-400 tabular-nums">
           No. {serialCode}
         </div>
+
+        {(showMoeysLogo || showCambridgeLogo) && (
+          <div className="absolute top-[78px] right-[92px] z-20">
+            <PartnerAccreditationLockup
+              showMoeys={showMoeysLogo}
+              showCambridge={showCambridgeLogo}
+              compact
+            />
+          </div>
+        )}
 
         <div className="text-center">
           {template !== 'english' && showKingdomHeader ? (
@@ -1838,6 +1927,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const [scope, setScope] = useState<SelectionScope>('top3');
   const [showStats, setShowStats] = useState(true);
   const [showKingdomHeader, setShowKingdomHeader] = useState(true);
+  const [showMoeysLogo, setShowMoeysLogo] = useState(true);
+  const [showCambridgeLogo, setShowCambridgeLogo] = useState(true);
   const [customKhNote, setCustomKhNote] = useState('');
   const [customEnNote, setCustomEnNote] = useState('');
   const [principalDisplay, setPrincipalDisplay] = useState(sheet.printConfig.principalName || '');
@@ -2031,6 +2122,24 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
+                checked={showCambridgeLogo}
+                onChange={(e) => setShowCambridgeLogo(e.target.checked)}
+                className="accent-[#E5007E]"
+              />
+              Logo Cambridge
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showMoeysLogo}
+                onChange={(e) => setShowMoeysLogo(e.target.checked)}
+                className="accent-[#E5007E]"
+              />
+              ត្រាក្រសួងអប់រំ (MoEYS)
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
                 checked={showStats}
                 onChange={(e) => setShowStats(e.target.checked)}
                 className="accent-[#E5007E]"
@@ -2179,6 +2288,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                   preset={preset}
                   showStats={showStats}
                   showKingdomHeader={showKingdomHeader}
+                  showMoeysLogo={showMoeysLogo}
+                  showCambridgeLogo={showCambridgeLogo}
                   customKhNote={customKhNote}
                   customEnNote={customEnNote}
                   principalDisplay={principalDisplay}
@@ -2196,6 +2307,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
                   preset={preset}
                   showStats={showStats}
                   showKingdomHeader={showKingdomHeader}
+                  showMoeysLogo={showMoeysLogo}
+                  showCambridgeLogo={showCambridgeLogo}
                   customKhNote={customKhNote}
                   customEnNote={customEnNote}
                   principalDisplay={principalDisplay}

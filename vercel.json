@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|tis-logo\\.png|icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png|favicon\\.svg|manifest\\.json|version\\.json|sw\\.js).*)",
+      "source": "/((?!api/|assets/|tis-logo\\.png|icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png|moeys-logo\\.svg|cambridge-logo\\.svg|favicon\\.svg|manifest\\.json|version\\.json|sw\\.js).*)",
       "destination": "/index.html"
     }
   ],

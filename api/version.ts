@@ -17,12 +17,14 @@ export interface AppReleaseInfo {
 }
 
 const DEFAULT_RELEASE: AppReleaseInfo = {
-  version: '2.0.0',
+  version: '2.1.0',
   releaseNotes:
-    '• ទម្រង់ទូរស័ព្ទថ្មី (Mobile App UI + ក្តារចុចលេខពិសេស)\n• ភ្ជាប់ Cloud Database + Login សម្រាប់គ្រូម្នាក់ៗ\n• ប័ណ្ណសរសើរ និង Certificate ស្តង់ដារសាលា TIS',
+    '• កម្មវិធីទូរស័ព្ទផ្លូវការ Android (.APK) និង iPhone (.IPA)\n• ទម្រង់ទូរស័ព្ទថ្មី (Mobile App UI + ក្តារចុចលេខពិសេស)\n• ភ្ជាប់ Cloud Database + Login + ប័ណ្ណសរសើរស្តង់ដារសាលា TIS',
   forceUpdate: false,
-  androidApkUrl: '',
-  iosIpaUrl: '',
+  androidApkUrl:
+    'https://github.com/khienthou01-rgb/tis-gradesheet-studio/releases/download/v2.1.0/TIS-GradeSheet_2.1.0.apk',
+  iosIpaUrl:
+    'https://github.com/khienthou01-rgb/tis-gradesheet-studio/releases/download/v2.1.0/TIS-GradeSheet_2.1.0.ipa',
 };
 
 export async function GET(): Promise<Response> {
