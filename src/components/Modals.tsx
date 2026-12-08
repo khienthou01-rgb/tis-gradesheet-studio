@@ -20,12 +20,16 @@ import type {
   GradeSheet,
   ProgramType,
   SubjectColumn,
+  TermCode,
 } from '../types/gradebook';
 import {
   DEFAULT_GRADE_SCALE,
+  inferTermFromMonth,
   KHMER_MONTHS,
   MOEYS_GRADE_SCALE,
   SUBJECT_PRESETS,
+  TERM_LIST,
+  TERM_META,
   uid,
 } from '../utils/calculations';
 import { importWorkbookFile, parsePastedRosterOrTable } from '../utils/importParser';
@@ -42,6 +46,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({ onClose, onC
   const [gradeLevel, setGradeLevel] = useState('Grade 2');
   const [tabName, setTabName] = useState('');
   const [month, setMonth] = useState<string>('វិច្ឆិកា');
+  const [term, setTerm] = useState<TermCode>(() => inferTermFromMonth('វិច្ឆិកា'));
   const [year, setYear] = useState('2026');
   const [presetId, setPresetId] = useState(SUBJECT_PRESETS[0].id);
   const [initialRows, setInitialRows] = useState(10);
@@ -71,6 +76,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({ onClose, onC
       program: preset.program,
       gradeLevel: finalGrade,
       examType: 'ប្រចាំខែ',
+      term,
       month,
       resultMonth: month,
       year: year.trim() || '2026',
@@ -151,13 +157,33 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({ onClose, onC
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                វគ្គសិក្សា (Term)
+              </label>
+              <select
+                value={term}
+                onChange={(e) => setTerm(e.target.value as TermCode)}
+                className="w-full px-2.5 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/30 focus:border-[#E5007E]"
+              >
+                {TERM_LIST.map((t) => (
+                  <option key={t} value={t}>
+                    {t} ({TERM_META[t].short})
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">ប្រចាំខែ</label>
               <select
                 value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/30 focus:border-[#E5007E]"
+                onChange={(e) => {
+                  const m = e.target.value;
+                  setMonth(m);
+                  setTerm(inferTermFromMonth(m));
+                }}
+                className="w-full px-2.5 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/30 focus:border-[#E5007E]"
               >
                 {KHMER_MONTHS.map((m) => (
                   <option key={m} value={m}>
@@ -172,7 +198,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({ onClose, onC
                 type="text"
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pink-500/30 focus:border-[#E5007E]"
+                className="w-full px-2.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pink-500/30 focus:border-[#E5007E]"
               />
             </div>
             <div>

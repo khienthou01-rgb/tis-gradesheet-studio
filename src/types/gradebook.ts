@@ -4,7 +4,22 @@ export type ProgramType = 'English' | 'Chinese' | 'Khmer' | 'General';
 
 export type AverageMode = 'scored-only' | 'all-subjects';
 
-export type ExamType = 'ប្រចាំខែ' | 'ឆមាសទី ១' | 'ឆមាសទី ២' | 'ប្រចាំឆ្នាំ' | 'ផ្សេងៗ';
+export type ExamType =
+  | 'ប្រចាំខែ'
+  | 'ប្រឡងបញ្ចប់ Term'
+  | 'ឆមាសទី ១'
+  | 'ឆមាសទី ២'
+  | 'ប្រចាំឆ្នាំ'
+  | 'ផ្សេងៗ';
+
+export type TermCode = 'Term 1' | 'Term 2' | 'Term 3' | 'Term 4';
+
+export type AttendanceStatus = 'P' | 'E' | 'U' | 'L';
+
+export interface DailyAttendanceRecord {
+  status: AttendanceStatus;
+  note?: string;
+}
 
 export interface GradeRule {
   grade: string;
@@ -60,6 +75,7 @@ export interface GradeSheet {
   program: ProgramType;
   gradeLevel: string;
   examType: ExamType;
+  term?: TermCode;
   month: string;
   resultMonth: string;
   year: string;
@@ -69,6 +85,8 @@ export interface GradeSheet {
   gradeScale: GradeRule[];
   subjects: SubjectColumn[];
   students: StudentRow[];
+  /** Daily roll-call map: ISO date ("YYYY-MM-DD") -> studentId -> { status, note } */
+  dailyAttendance?: Record<string, Record<string, DailyAttendanceRecord>>;
   isLocked?: boolean;
   showAttendanceCols?: boolean;
   printConfig: PrintConfig;
@@ -79,7 +97,8 @@ export type TermFormulaMode =
   | 'equal-months'
   | 'cambodia-50-50'
   | 'intl-60-40'
-  | 'annual-sem1-sem2';
+  | 'annual-sem1-sem2'
+  | 'annual-terms';
 
 export interface TermStudentRow {
   key: string;
@@ -87,6 +106,7 @@ export interface TermStudentRow {
   name: string;
   gender: Gender;
   sheetAverages: Record<string, number | null>;
+  termAverages?: Record<TermCode, number | null>;
   monthlyAverage: number | null;
   semesterExamAverage: number | null;
   sem1Average: number | null;
@@ -99,6 +119,8 @@ export interface TermStudentRow {
   trendDelta: number | null;
   totalExcused: number;
   totalUnexcused: number;
+  totalLate?: number;
+  totalPresent?: number;
 }
 
 export interface ComputedStudentResult {

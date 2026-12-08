@@ -8,13 +8,17 @@ import {
   TrendingUp,
   Trophy,
 } from 'lucide-react';
-import type { ExamType, GradeSheet, TermFormulaMode } from '../types/gradebook';
+import type { ExamType, GradeSheet, TermCode, TermFormulaMode } from '../types/gradebook';
 import {
   computeTermSummary,
   formatAvg,
   getBaseClassName,
   getClassKey,
+  getNextKhmerMonth,
   getSheetPeriodLabel,
+  getSheetTerm,
+  TERM_LIST,
+  TERM_META,
 } from '../utils/calculations';
 
 interface TermSummaryViewProps {
@@ -25,9 +29,17 @@ interface TermSummaryViewProps {
     baseSheetId: string,
     month: string,
     examType: ExamType,
-    keepRosterOnly: boolean
+    keepRosterOnly: boolean,
+    targetTerm?: TermCode
   ) => void;
 }
+
+const DEFAULT_TERM_MONTH: Record<TermCode, string> = {
+  'Term 1': 'តុលា',
+  'Term 2': 'មករា',
+  'Term 3': 'មេសា',
+  'Term 4': 'កក្កដា',
+};
 
 const FORMULA_OPTIONS: Array<{
   id: TermFormulaMode;
@@ -36,18 +48,23 @@ const FORMULA_OPTIONS: Array<{
 }> = [
   {
     id: 'equal-months',
-    labelKh: 'មធ្យមភាគស្មើគ្នាគ្រប់ខែ',
+    labelKh: 'មធ្យមភាគស្មើគ្នាគ្រប់ខែក្នុង Term',
     formulaDesc: 'រូបមន្ត៖ (ផលបូកមធ្យមភាគគ្រប់ខែ) ÷ ចំនួនខែមានពិន្ទុ',
   },
   {
     id: 'cambodia-50-50',
-    labelKh: 'ឆមាស ៥០% ខែ + ៥០% ប្រឡងឆមាស (ស្តង់ដារកម្ពុជា)',
-    formulaDesc: 'រូបមន្ត៖ (មធ្យមភាគប្រចាំខែ × 0.5) + (ពិន្ទុប្រឡងឆមាស × 0.5)',
+    labelKh: '៥០% ប្រចាំខែ + ៥០% ប្រឡងបញ្ចប់ Term / ឆមាស',
+    formulaDesc: 'រូបមន្ត៖ (មធ្យមភាគប្រចាំខែ × 0.5) + (ពិន្ទុប្រឡងបញ្ចប់ Term/ឆមាស × 0.5)',
   },
   {
     id: 'intl-60-40',
-    labelKh: 'ឆមាស ៦០% ខែ + ៤០% ប្រឡងឆមាស (អន្តរជាតិ)',
-    formulaDesc: 'រូបមន្ត៖ (មធ្យមភាគប្រចាំខែ × 0.6) + (ពិន្ទុប្រឡងឆមាស × 0.4)',
+    labelKh: '៦០% ប្រចាំខែ + ៤០% ប្រឡងបញ្ចប់ Term / ឆមាស (អន្តរជាតិ)',
+    formulaDesc: 'រូបមន្ត៖ (មធ្យមភាគប្រចាំខែ × 0.6) + (ពិន្ទុប្រឡងបញ្ចប់ Term/ឆមាស × 0.4)',
+  },
+  {
+    id: 'annual-terms',
+    labelKh: 'ប្រចាំឆ្នាំតាម Term (មធ្យមភាគ Term 1 – Term 4)',
+    formulaDesc: 'រូបមន្ត៖ (Term 1 + Term 2 + Term 3 + Term 4) ÷ ចំនួន Term មានពិន្ទុ',
   },
   {
     id: 'annual-sem1-sem2',
@@ -62,8 +79,9 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
   onSelectSheet,
   onCreatePeriodForClass,
 }) => {
+  const [selectedTerm, setSelectedTerm] = useState<'ALL' | TermCode>('ALL');
   const [formulaMode, setFormulaMode] = useState<TermFormulaMode>('cambodia-50-50');
-  const [reportTitle, setReportTitle] = useState('តារាងបូកសរុបលទ្ធផលសិក្សាប្រចាំឆមាស');
+  const [reportTitle, setReportTitle] = useState('តារាងបូកសរុបលទ្ធផលសិក្សាប្រចាំ Term');
 
   const classKey = getClassKey(activeSheet);
   const className = getBaseClassName(activeSheet);
@@ -73,10 +91,29 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
     [allSheets, classKey]
   );
 
+  const scopedSheets = useMemo(() => {
+    if (selectedTerm === 'ALL') return classSheets;
+    return classSheets.filter((s) => getSheetTerm(s) === selectedTerm);
+  }, [classSheets, selectedTerm]);
+
   const { orderedSheets, monthlySheets, semesterSheets, rows } = useMemo(
-    () => computeTermSummary(classSheets, formulaMode, activeSheet.gradeScale),
-    [classSheets, formulaMode, activeSheet.gradeScale]
+    () => computeTermSummary(scopedSheets, formulaMode, activeSheet.gradeScale),
+    [scopedSheets, formulaMode, activeSheet.gradeScale]
   );
+
+  const showTermComparisonCols = selectedTerm === 'ALL' && formulaMode === 'annual-terms';
+
+  const handleSelectTermTab = (nextTerm: 'ALL' | TermCode) => {
+    setSelectedTerm(nextTerm);
+    if (nextTerm === 'ALL') {
+      setReportTitle('តារាងបូកសរុបលទ្ធផលសិក្សាប្រចាំឆ្នាំ (គ្រប់ Term)');
+    } else {
+      setReportTitle(`តារាងបូកសរុបលទ្ធផលសិក្សាប្រចាំ ${nextTerm}`);
+      if (formulaMode === 'annual-terms') {
+        setFormulaMode('cambodia-50-50');
+      }
+    }
+  };
 
   const activeFormulaInfo =
     FORMULA_OPTIONS.find((f) => f.id === formulaMode) ?? FORMULA_OPTIONS[0];
@@ -152,7 +189,7 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
           <div>
             <h2 className="text-sm font-extrabold text-[#3A0B2E] flex items-center gap-2">
               <Trophy className="w-4 h-4 text-[#E5007E]" />
-              ប្រព័ន្ធបូកសរុបពិន្ទុតាមខែ / ឆមាស / ប្រចាំឆ្នាំ — ថ្នាក់ {className}
+              ប្រព័ន្ធបូកសរុបពិន្ទុតាម Term / ខែ / ប្រចាំឆ្នាំ — ថ្នាក់ {className}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">{activeFormulaInfo.formulaDesc}</p>
           </div>
@@ -177,8 +214,45 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
           </div>
         </div>
 
+        {/* Term 1 – Term 4 Scope Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+          <span className="text-[11px] font-bold text-slate-500 mr-1">បែងចែកតាម Term៖</span>
+          <button
+            type="button"
+            onClick={() => handleSelectTermTab('ALL')}
+            className={`px-3 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              selectedTerm === 'ALL'
+                ? 'bg-[#3A0B2E] text-white border-[#3A0B2E] shadow-2xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            គ្រប់ Term ({classSheets.length})
+          </button>
+          {TERM_LIST.map((t) => {
+            const count = classSheets.filter((s) => getSheetTerm(s) === t).length;
+            const active = selectedTerm === t;
+            const meta = TERM_META[t];
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => handleSelectTermTab(t)}
+                className={`px-3 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                  active
+                    ? meta.activeClass
+                    : count > 0
+                      ? `${meta.badgeClass} hover:opacity-90`
+                      : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-600'
+                }`}
+              >
+                {t} ({count})
+              </button>
+            );
+          })}
+        </div>
+
         {/* Formula + Title + Included Periods */}
-        <div className="pt-3 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+        <div className="pt-2 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
           <div className="lg:col-span-5">
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">
               រូបមន្តគណនាលទ្ធផលរួម (Standard School Formula)
@@ -212,27 +286,37 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
             <button
               type="button"
               onClick={() => {
+                const targetTerm = selectedTerm === 'ALL' ? getSheetTerm(activeSheet) : selectedTerm;
                 const nextMonth =
-                  activeSheet.month === 'តុលា'
-                    ? 'វិច្ឆិកា'
-                    : activeSheet.month === 'វិច្ឆិកា'
-                      ? 'ធ្នូ'
-                      : 'មករា';
-                onCreatePeriodForClass(activeSheet.id, nextMonth, 'ប្រចាំខែ', true);
+                  selectedTerm !== 'ALL' && scopedSheets.length === 0
+                    ? DEFAULT_TERM_MONTH[selectedTerm]
+                    : getNextKhmerMonth(activeSheet.month);
+                onCreatePeriodForClass(activeSheet.id, nextMonth, 'ប្រចាំខែ', true, targetTerm);
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-[#3A0B2E] border border-pink-200 text-xs font-bold cursor-pointer"
             >
               <CalendarPlus className="w-3.5 h-3.5 text-[#E5007E]" />
-              + បន្ថែមខែថ្មី
+              + ខែថ្មី{selectedTerm !== 'ALL' ? ` (${selectedTerm})` : ''}
             </button>
             <button
               type="button"
-              onClick={() =>
-                onCreatePeriodForClass(activeSheet.id, activeSheet.month, 'ឆមាសទី ១', true)
-              }
+              onClick={() => {
+                const targetTerm = selectedTerm === 'ALL' ? getSheetTerm(activeSheet) : selectedTerm;
+                const examMonth =
+                  selectedTerm !== 'ALL' && scopedSheets.length === 0
+                    ? DEFAULT_TERM_MONTH[selectedTerm]
+                    : activeSheet.month;
+                onCreatePeriodForClass(
+                  activeSheet.id,
+                  examMonth,
+                  'ប្រឡងបញ្ចប់ Term',
+                  true,
+                  targetTerm
+                );
+              }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer"
             >
-              + ប្រឡងឆមាស
+              + ប្រឡង Term
             </button>
           </div>
         </div>
@@ -242,24 +326,45 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
           <span className="text-[11px] font-semibold text-slate-500 mr-1">
             តារាងដែលបានបូកបញ្ចូល ({orderedSheets.length})៖
           </span>
-          {orderedSheets.map((sh) => (
+          {orderedSheets.map((sh) => {
+            const tCode = getSheetTerm(sh);
+            return (
+              <button
+                key={sh.id}
+                type="button"
+                onClick={() => onSelectSheet(sh.id)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  sh.id === activeSheet.id
+                    ? 'bg-[#3A0B2E] text-white border-[#3A0B2E]'
+                    : sh.examType === 'ប្រចាំខែ'
+                      ? 'bg-slate-50 text-slate-700 border-slate-200 hover:border-pink-300'
+                      : 'bg-amber-50 text-amber-900 border-amber-200 hover:border-amber-400'
+                }`}
+                title="ចុចដើម្បីបើកកែតារាងខែនេះ"
+              >
+                {sh.isLocked && <Lock className="w-2.5 h-2.5" />}
+                <span className="text-[9.5px] opacity-80">{TERM_META[tCode].short}</span>
+                {getSheetPeriodLabel(sh)}
+              </button>
+            );
+          })}
+          {orderedSheets.length === 0 && selectedTerm !== 'ALL' && (
             <button
-              key={sh.id}
               type="button"
-              onClick={() => onSelectSheet(sh.id)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                sh.id === activeSheet.id
-                  ? 'bg-[#3A0B2E] text-white border-[#3A0B2E]'
-                  : sh.examType === 'ប្រចាំខែ'
-                    ? 'bg-slate-50 text-slate-700 border-slate-200 hover:border-pink-300'
-                    : 'bg-amber-50 text-amber-900 border-amber-200 hover:border-amber-400'
-              }`}
-              title="ចុចដើម្បីបើកកែតារាងខែនេះ"
+              onClick={() =>
+                onCreatePeriodForClass(
+                  activeSheet.id,
+                  DEFAULT_TERM_MONTH[selectedTerm],
+                  'ប្រចាំខែ',
+                  true,
+                  selectedTerm
+                )
+              }
+              className="text-[11px] font-bold text-[#E5007E] bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded-lg px-3 py-1 cursor-pointer"
             >
-              {sh.isLocked && <Lock className="w-2.5 h-2.5" />}
-              {getSheetPeriodLabel(sh)}
+              + បង្កើតតារាងខែដំបូងសម្រាប់ {selectedTerm} (ខែ {DEFAULT_TERM_MONTH[selectedTerm]})
             </button>
-          ))}
+          )}
           {orderedSheets.length === 1 && (
             <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-0.5 ml-1">
               💡 ថ្នាក់នេះទើបមាន ១ ខែ — ចុច <strong>«+ បន្ថែមខែថ្មី»</strong> ឬ{' '}
@@ -328,18 +433,34 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
                 <th className="py-2 px-2 w-10 text-center font-official-bold">ល.រ</th>
                 <th className="py-2 px-3 text-left font-official-bold">គោត្តនាម និង នាម</th>
                 <th className="py-2 px-2 w-11 text-center font-official-bold">ភេទ</th>
-                {orderedSheets.map((sh) => (
-                  <th key={sh.id} className="py-2 px-2 text-center font-official-bold min-w-[78px]">
-                    <div>{sh.examType === 'ប្រចាំខែ' ? `ខែ ${sh.month}` : sh.examType}</div>
-                    <div className="text-[10px] font-normal text-slate-500">{sh.year}</div>
+                {showTermComparisonCols
+                  ? TERM_LIST.map((t) => (
+                      <th key={t} className="py-2 px-2 text-center font-official-bold min-w-[82px]">
+                        <div>{t}</div>
+                        <div className="text-[10px] font-normal text-slate-500">
+                          {TERM_META[t].short}
+                        </div>
+                      </th>
+                    ))
+                  : orderedSheets.map((sh) => (
+                      <th
+                        key={sh.id}
+                        className="py-2 px-2 text-center font-official-bold min-w-[78px]"
+                      >
+                        <div>{sh.examType === 'ប្រចាំខែ' ? `ខែ ${sh.month}` : sh.examType}</div>
+                        <div className="text-[10px] font-normal text-slate-500">
+                          {getSheetTerm(sh)} • {sh.year}
+                        </div>
+                      </th>
+                    ))}
+                {!showTermComparisonCols && (
+                  <th className="py-2 px-2 text-center font-official-bold bg-amber-50/70">
+                    មធ្យមភាគខែ
                   </th>
-                ))}
-                <th className="py-2 px-2 text-center font-official-bold bg-amber-50/70">
-                  មធ្យមភាគខែ
-                </th>
-                {semesterSheets.length > 0 && (
+                )}
+                {!showTermComparisonCols && semesterSheets.length > 0 && (
                   <th className="py-2 px-2 text-center font-official-bold bg-amber-50">
-                    ប្រឡងឆមាស
+                    ប្រឡង Term/ឆមាស
                   </th>
                 )}
                 <th className="py-2 px-2 text-center font-official-bold bg-pink-100/80 text-[#3A0B2E]">
@@ -375,25 +496,43 @@ export const TermSummaryView: React.FC<TermSummaryViewProps> = ({
                   <td className="py-1.5 px-2 text-center tabular-nums">{r.studentNo}</td>
                   <td className="py-1.5 px-3 font-semibold text-slate-900">{r.name}</td>
                   <td className="py-1.5 px-2 text-center">{r.gender || '—'}</td>
-                  {orderedSheets.map((sh) => {
-                    const val = r.sheetAverages[sh.id];
-                    return (
-                      <td
-                        key={sh.id}
-                        className={`py-1.5 px-2 text-center tabular-nums ${
-                          val !== null && val !== undefined && val < activeSheet.passThreshold
-                            ? 'text-red-600 font-semibold'
-                            : 'text-slate-700'
-                        }`}
-                      >
-                        {formatAvg(val)}
-                      </td>
-                    );
-                  })}
-                  <td className="py-1.5 px-2 text-center font-semibold tabular-nums bg-amber-50/30">
-                    {formatAvg(r.monthlyAverage)}
-                  </td>
-                  {semesterSheets.length > 0 && (
+                  {showTermComparisonCols
+                    ? TERM_LIST.map((t) => {
+                        const val = r.termAverages?.[t] ?? null;
+                        return (
+                          <td
+                            key={t}
+                            className={`py-1.5 px-2 text-center tabular-nums font-semibold ${
+                              val !== null && val < activeSheet.passThreshold
+                                ? 'text-red-600'
+                                : 'text-slate-700'
+                            }`}
+                          >
+                            {formatAvg(val)}
+                          </td>
+                        );
+                      })
+                    : orderedSheets.map((sh) => {
+                        const val = r.sheetAverages[sh.id];
+                        return (
+                          <td
+                            key={sh.id}
+                            className={`py-1.5 px-2 text-center tabular-nums ${
+                              val !== null && val !== undefined && val < activeSheet.passThreshold
+                                ? 'text-red-600 font-semibold'
+                                : 'text-slate-700'
+                            }`}
+                          >
+                            {formatAvg(val)}
+                          </td>
+                        );
+                      })}
+                  {!showTermComparisonCols && (
+                    <td className="py-1.5 px-2 text-center font-semibold tabular-nums bg-amber-50/30">
+                      {formatAvg(r.monthlyAverage)}
+                    </td>
+                  )}
+                  {!showTermComparisonCols && semesterSheets.length > 0 && (
                     <td className="py-1.5 px-2 text-center font-semibold tabular-nums bg-amber-50/50">
                       {formatAvg(r.semesterExamAverage)}
                     </td>

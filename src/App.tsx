@@ -3,6 +3,7 @@ import {
   Award,
   BarChart3,
   Calendar,
+  CalendarCheck2,
   CalendarPlus,
   CheckCircle2,
   Cloud,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import { AdminUsersModal, ChangePasswordModal } from './components/AdminUsersModal';
 import { AnalyticsView } from './components/AnalyticsView';
+import { AttendanceView } from './components/AttendanceView';
 import { AuthGateScreen } from './components/AuthGateModal';
 import { CertificateView } from './components/CertificateView';
 import { InstallAppModal } from './components/InstallAppModal';
@@ -43,7 +45,7 @@ import { ScoreEditorGrid } from './components/ScoreEditorGrid';
 import { Sidebar } from './components/Sidebar';
 import { TermSummaryView } from './components/TermSummaryView';
 import { createInitialSheets } from './data/initialSheets';
-import type { ExamType, GradeSheet, PrintConfig } from './types/gradebook';
+import type { ExamType, GradeSheet, PrintConfig, TermCode } from './types/gradebook';
 import {
   auditSheet,
   computeSheetResults,
@@ -52,8 +54,12 @@ import {
   getClassKey,
   getNextKhmerMonth,
   getSheetPeriodLabel,
+  getSheetTerm,
+  inferTermFromMonth,
   KHMER_MONTHS,
   sortClassSheetsChronologically,
+  TERM_LIST,
+  TERM_META,
   uid,
 } from './utils/calculations';
 import {
@@ -74,7 +80,14 @@ import { usePwaInstall } from './utils/usePwaInstall';
 
 const STORAGE_KEY = 'tis_gradesheet_studio_v3_standard';
 
-type ActiveView = 'editor' | 'summary' | 'print' | 'cards' | 'certificates' | 'analytics';
+type ActiveView =
+  | 'editor'
+  | 'attendance'
+  | 'summary'
+  | 'print'
+  | 'cards'
+  | 'certificates'
+  | 'analytics';
 
 function sanitizeSheet(raw: Partial<GradeSheet>): GradeSheet {
   const fallback = createInitialSheets()[0];
@@ -100,6 +113,7 @@ function sanitizeSheet(raw: Partial<GradeSheet>): GradeSheet {
     program: raw.program || 'English',
     gradeLevel: raw.gradeLevel || 'Grade 1',
     examType: raw.examType || 'ប្រចាំខែ',
+    term: getSheetTerm({ term: raw.term, month: raw.month || 'តុលា' }),
     month: raw.month || 'តុលា',
     resultMonth: raw.resultMonth || raw.month || 'តុលា',
     year: raw.year || '2026',
@@ -112,6 +126,8 @@ function sanitizeSheet(raw: Partial<GradeSheet>): GradeSheet {
         : [...DEFAULT_GRADE_SCALE],
     subjects,
     students,
+    dailyAttendance:
+      raw.dailyAttendance && typeof raw.dailyAttendance === 'object' ? raw.dailyAttendance : {},
     isLocked: Boolean(raw.isLocked),
     showAttendanceCols: Boolean(raw.showAttendanceCols),
     printConfig: {
@@ -178,6 +194,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>(() => {
     const v = new URLSearchParams(window.location.search).get('view');
     if (
+      v === 'attendance' ||
       v === 'summary' ||
       v === 'print' ||
       v === 'cards' ||
@@ -213,6 +230,8 @@ export default function App() {
   const [showAddPeriodBar, setShowAddPeriodBar] = useState(false);
   const [newPeriodMonth, setNewPeriodMonth] = useState<string>('ធ្នូ');
   const [newPeriodExamType, setNewPeriodExamType] = useState<ExamType>('ប្រចាំខែ');
+  const [newPeriodTerm, setNewPeriodTerm] = useState<TermCode>('Term 1');
+  const [timelineTermFilter, setTimelineTermFilter] = useState<'ALL' | TermCode>('ALL');
 
   // Undo / Redo stacks with typing coalescing
   const [historyPast, setHistoryPast] = useState<GradeSheet[][]>([]);
@@ -507,19 +526,22 @@ export default function App() {
     baseSheetId: string,
     targetMonth: string,
     targetExamType: ExamType,
-    keepRosterOnly = true
+    keepRosterOnly = true,
+    targetTerm?: TermCode
   ) => {
     const src = sheets.find((s) => s.id === baseSheetId);
     if (!src) return;
     const baseName = getBaseClassName(src);
     const classKey = getClassKey(src);
+    const resolvedTerm: TermCode = targetTerm ?? inferTermFromMonth(targetMonth);
 
-    // Prevent accidental duplicate of the exact same month + examType for this class
+    // Prevent accidental duplicate of the exact same month + examType + term for this class
     const existing = sheets.find(
       (s) =>
         getClassKey(s) === classKey &&
         s.month === targetMonth &&
         s.examType === targetExamType &&
+        getSheetTerm(s) === resolvedTerm &&
         s.year === src.year
     );
     if (existing) {
@@ -530,15 +552,19 @@ export default function App() {
     }
 
     const periodSuffix =
-      targetExamType === 'ប្រចាំខែ' ? targetMonth : `${targetExamType} - ${targetMonth}`;
+      targetExamType === 'ប្រចាំខែ'
+        ? `${resolvedTerm} - ${targetMonth}`
+        : `${resolvedTerm} - ${targetExamType}`;
 
     const cloned: GradeSheet = {
       ...src,
       id: uid('sheet'),
       examType: targetExamType,
+      term: resolvedTerm,
       month: targetMonth,
       resultMonth: targetMonth,
       tabName: `${baseName} (${periodSuffix})`,
+      dailyAttendance: {},
       isLocked: false,
       subjects: src.subjects.map((subj) => ({ ...subj })),
       students: src.students.map((st, idx) => ({
@@ -966,6 +992,19 @@ export default function App() {
 
               <button
                 type="button"
+                onClick={() => setActiveView('attendance')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  activeView === 'attendance'
+                    ? 'bg-white text-[#3A0B2E] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <CalendarCheck2 className="w-3.5 h-3.5 text-emerald-600" />
+                វត្តមានប្រចាំថ្ងៃ
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveView('summary')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                   activeView === 'summary'
@@ -974,7 +1013,7 @@ export default function App() {
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                បូកសរុបខែ-ឆមាស
+                បូកសរុប Term
               </button>
 
               <button
@@ -1172,62 +1211,131 @@ export default function App() {
           </div>
         )}
 
-        {/* Per-Class Monthly Period Timeline Bar (Hidden on Print) */}
+        {/* Per-Class Term & Monthly Period Timeline Bar (Hidden on Print) */}
         <div className="no-print bg-white border-b border-slate-200/80 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 font-khmer max-w-full">
           <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3A0B2E] mr-0.5 shrink-0">
               <Calendar className="w-3.5 h-3.5 text-[#E5007E]" />
-              <span className="hidden sm:inline">
-                ប្រតិបត្តិពិន្ទុតាមខែ — {getBaseClassName(activeSheet)}៖
-              </span>
-              <span className="sm:hidden">ខែ៖</span>
+              <span className="hidden sm:inline">{getBaseClassName(activeSheet)}៖</span>
             </span>
 
-            {activeClassSheets.map((sh) => {
-              const isCurrent = sh.id === activeSheet.id;
-              return (
-                <button
-                  key={sh.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveSheetId(sh.id);
-                    setSelectedStudentId(null);
-                  }}
-                  className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                    isCurrent
-                      ? 'bg-[#3A0B2E] text-white border-[#3A0B2E] shadow-2xs'
-                      : sh.examType === 'ប្រចាំខែ'
-                        ? 'bg-slate-50 text-slate-700 border-slate-200 hover:border-pink-300 hover:bg-pink-50/50'
-                        : 'bg-amber-50 text-amber-900 border-amber-200 hover:border-amber-400'
-                  }`}
-                >
-                  {sh.isLocked && <Lock className="w-2.5 h-2.5" />}
-                  {getSheetPeriodLabel(sh)}
-                </button>
-              );
-            })}
+            {/* Term Quick Tabs */}
+            <div className="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg shrink-0 mr-1">
+              <button
+                type="button"
+                onClick={() => setTimelineTermFilter('ALL')}
+                className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
+                  timelineTermFilter === 'ALL'
+                    ? 'bg-white text-[#3A0B2E] shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                ទាំងអស់
+              </button>
+              {TERM_LIST.map((t) => {
+                const count = activeClassSheets.filter((s) => getSheetTerm(s) === t).length;
+                const active = timelineTermFilter === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTimelineTermFilter(t);
+                      const firstInTerm = activeClassSheets.find((s) => getSheetTerm(s) === t);
+                      if (firstInTerm && firstInTerm.id !== activeSheet.id) {
+                        setActiveSheetId(firstInTerm.id);
+                        setSelectedStudentId(null);
+                      }
+                    }}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
+                      active
+                        ? TERM_META[t].activeClass
+                        : count > 0
+                          ? 'text-slate-700 hover:bg-white/70'
+                          : 'text-slate-400 hover:text-slate-600'
+                    }`}
+                    title={TERM_META[t].labelKh}
+                  >
+                    {TERM_META[t].short}
+                    {count > 0 ? ` (${count})` : ''}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeClassSheets
+              .filter((sh) => timelineTermFilter === 'ALL' || getSheetTerm(sh) === timelineTermFilter)
+              .map((sh) => {
+                const isCurrent = sh.id === activeSheet.id;
+                const shTerm = getSheetTerm(sh);
+                return (
+                  <button
+                    key={sh.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveSheetId(sh.id);
+                      setSelectedStudentId(null);
+                    }}
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                      isCurrent
+                        ? 'bg-[#3A0B2E] text-white border-[#3A0B2E] shadow-2xs'
+                        : sh.examType === 'ប្រចាំខែ'
+                          ? 'bg-slate-50 text-slate-700 border-slate-200 hover:border-pink-300 hover:bg-pink-50/50'
+                          : 'bg-amber-50 text-amber-900 border-amber-200 hover:border-amber-400'
+                    }`}
+                  >
+                    {sh.isLocked && <Lock className="w-2.5 h-2.5" />}
+                    {timelineTermFilter === 'ALL' && (
+                      <span
+                        className={`text-[9px] px-1 rounded font-extrabold ${
+                          isCurrent ? 'bg-pink-500/80 text-white' : TERM_META[shTerm].badgeClass
+                        }`}
+                      >
+                        {TERM_META[shTerm].short}
+                      </span>
+                    )}
+                    {getSheetPeriodLabel(sh)}
+                  </button>
+                );
+              })}
 
             {!showAddPeriodBar ? (
               <button
                 type="button"
                 onClick={() => {
-                  setNewPeriodMonth(getNextKhmerMonth(activeSheet.month));
+                  const nextM = getNextKhmerMonth(activeSheet.month);
+                  setNewPeriodMonth(nextM);
+                  setNewPeriodTerm(
+                    timelineTermFilter !== 'ALL' ? timelineTermFilter : inferTermFromMonth(nextM)
+                  );
                   setNewPeriodExamType('ប្រចាំខែ');
                   setShowAddPeriodBar(true);
                 }}
                 className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pink-50 hover:bg-pink-100 text-[#E5007E] border border-dashed border-pink-300 transition cursor-pointer"
               >
                 <CalendarPlus className="w-3.5 h-3.5" />
-                + ខែ / ឆមាសថ្មី
+                + ខែ / Term ថ្មី
               </button>
             ) : (
               <div className="inline-flex flex-wrap items-center gap-1.5 bg-pink-50/80 border border-pink-200 rounded-lg px-2 py-1">
+                <select
+                  value={newPeriodTerm}
+                  onChange={(e) => setNewPeriodTerm(e.target.value as TermCode)}
+                  className="text-[11px] font-bold bg-white border border-pink-200 rounded px-1.5 py-0.5 text-[#3A0B2E] focus:outline-none"
+                >
+                  {TERM_LIST.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
                 <select
                   value={newPeriodExamType}
                   onChange={(e) => setNewPeriodExamType(e.target.value as ExamType)}
                   className="text-[11px] font-bold bg-white border border-pink-200 rounded px-1.5 py-0.5 focus:outline-none"
                 >
                   <option value="ប្រចាំខែ">ប្រចាំខែ</option>
+                  <option value="ប្រឡងបញ្ចប់ Term">ប្រឡងបញ្ចប់ Term</option>
                   <option value="ឆមាសទី ១">ប្រឡងឆមាសទី ១</option>
                   <option value="ឆមាសទី ២">ប្រឡងឆមាសទី ២</option>
                   <option value="ប្រចាំឆ្នាំ">ប្រចាំឆ្នាំ</option>
@@ -1250,7 +1358,8 @@ export default function App() {
                       activeSheet.id,
                       newPeriodMonth,
                       newPeriodExamType,
-                      true
+                      true,
+                      newPeriodTerm
                     )
                   }
                   className="px-2.5 py-0.5 rounded bg-[#E5007E] hover:bg-[#c8006e] text-white text-[11px] font-bold cursor-pointer"
@@ -1334,6 +1443,14 @@ export default function App() {
               />
             ))}
 
+          {activeView === 'attendance' && (
+            <AttendanceView
+              sheet={activeSheet}
+              onUpdateSheet={updateActiveSheet}
+              onNotify={showToast}
+            />
+          )}
+
           {activeView === 'summary' && (
             <TermSummaryView
               activeSheet={activeSheet}
@@ -1388,15 +1505,16 @@ export default function App() {
 
         {/* Dribbble-Inspired Floating Charcoal Pill Navigation Dock for Mobile / Tablet (< lg) */}
         <nav
-          className="no-print lg:hidden fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] max-w-md mx-auto z-40 bg-[#18181B]/95 backdrop-blur-md rounded-full p-1.5 grid grid-cols-5 gap-1 shadow-[0_10px_30px_rgba(24,24,27,0.28)] font-khmer"
+          className="no-print lg:hidden fixed inset-x-2 bottom-[max(10px,env(safe-area-inset-bottom))] max-w-md mx-auto z-40 bg-[#18181B]/95 backdrop-blur-md rounded-full p-1 grid grid-cols-6 gap-0.5 shadow-[0_10px_30px_rgba(24,24,27,0.28)] font-khmer"
           aria-label="របារម៉ឺនុយទូរស័ព្ទ"
         >
           {(
             [
               ['editor', 'ពិន្ទុ', Table2],
-              ['summary', 'បូកសរុប', Layers],
-              ['cards', 'ប័ណ្ណពិន្ទុ', IdCard],
-              ['certificates', 'ប័ណ្ណសរសើរ', Award],
+              ['attendance', 'វត្តមាន', CalendarCheck2],
+              ['summary', 'Term', Layers],
+              ['cards', 'ប័ណ្ណ', IdCard],
+              ['certificates', 'សរសើរ', Award],
               ['analytics', 'វិភាគ', BarChart3],
             ] as Array<[ActiveView, string, typeof Table2]>
           ).map(([viewKey, label, Icon]) => {

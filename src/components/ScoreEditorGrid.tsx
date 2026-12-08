@@ -29,8 +29,16 @@ import type {
   Gender,
   GradeSheet,
   SheetSummary,
+  TermCode,
 } from '../types/gradebook';
-import { formatAvg, formatScore, KHMER_MONTHS, uid } from '../utils/calculations';
+import {
+  formatAvg,
+  formatScore,
+  getSheetTerm,
+  KHMER_MONTHS,
+  TERM_LIST,
+  uid,
+} from '../utils/calculations';
 
 interface ScoreEditorGridProps {
   sheet: GradeSheet;
@@ -315,7 +323,7 @@ export const ScoreEditorGrid: React.FC<ScoreEditorGridProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
         {/* Editable Sheet Metadata Card */}
         <div className="xl:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 font-khmer">
+          <div className="grid grid-cols-2 sm:grid-cols-7 gap-2.5 font-khmer">
             <div className="col-span-2">
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 ថ្នាក់ (Grade / Class)
@@ -336,6 +344,25 @@ export const ScoreEditorGrid: React.FC<ScoreEditorGridProps> = ({
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                វគ្គ (Term)
+              </label>
+              <select
+                value={getSheetTerm(sheet)}
+                onChange={(e) =>
+                  onUpdateSheet((prev) => ({ ...prev, term: e.target.value as TermCode }))
+                }
+                className="w-full px-2 py-1.5 text-xs font-bold rounded-lg border border-pink-200 bg-pink-50/50 text-[#3A0B2E] focus:outline-none focus:border-[#E5007E]"
+              >
+                {TERM_LIST.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                 ប្រភេទប្រឡង
               </label>
               <select
@@ -346,6 +373,7 @@ export const ScoreEditorGrid: React.FC<ScoreEditorGridProps> = ({
                 className="w-full px-2 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#E5007E]"
               >
                 <option value="ប្រចាំខែ">ប្រចាំខែ</option>
+                <option value="ប្រឡងបញ្ចប់ Term">ប្រឡងបញ្ចប់ Term</option>
                 <option value="ឆមាសទី ១">ឆមាសទី ១</option>
                 <option value="ឆមាសទី ២">ឆមាសទី ២</option>
                 <option value="ប្រចាំឆ្នាំ">ប្រចាំឆ្នាំ</option>

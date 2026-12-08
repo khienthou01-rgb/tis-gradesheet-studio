@@ -12,14 +12,17 @@ import {
   Smartphone,
   Trash2,
 } from 'lucide-react';
-import type { GradeSheet } from '../types/gradebook';
+import type { GradeSheet, TermCode } from '../types/gradebook';
 import {
   auditSheet,
   computeSheetResults,
   getBaseClassName,
   getClassKey,
   getSheetPeriodLabel,
+  getSheetTerm,
   sortClassSheetsChronologically,
+  TERM_LIST,
+  TERM_META,
 } from '../utils/calculations';
 
 interface SidebarProps {
@@ -51,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [monthFilter, setMonthFilter] = useState<string>('ALL');
+  const [termFilter, setTermFilter] = useState<'ALL' | TermCode>('ALL');
 
   const availableMonths = useMemo(() => {
     const set = new Set<string>();
@@ -61,6 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [sheets]);
 
   const filtered = sheets.filter((s) => {
+    if (termFilter !== 'ALL' && getSheetTerm(s) !== termFilter) return false;
     if (monthFilter !== 'ALL' && s.month !== monthFilter) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
@@ -69,7 +74,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       s.gradeLevel.toLowerCase().includes(q) ||
       s.month.toLowerCase().includes(q) ||
       s.examType.toLowerCase().includes(q) ||
-      s.program.toLowerCase().includes(q)
+      s.program.toLowerCase().includes(q) ||
+      getSheetTerm(s).toLowerCase().includes(q)
     );
   });
 
@@ -148,6 +154,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
             placeholder="ស្វែងរកថ្នាក់ ឬ ខែ..."
             className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-500/25 focus:border-[#E5007E] font-khmer"
           />
+        </div>
+
+        {/* Term Filter Pills (Term 1 – Term 4) */}
+        <div className="grid grid-cols-5 gap-1">
+          <button
+            type="button"
+            onClick={() => setTermFilter('ALL')}
+            className={`px-1.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer font-khmer ${
+              termFilter === 'ALL'
+                ? 'bg-[#3A0B2E] text-white border-[#3A0B2E]'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            ទាំងអស់
+          </button>
+          {TERM_LIST.map((t) => {
+            const meta = TERM_META[t];
+            const isSel = termFilter === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTermFilter(t)}
+                className={`px-1.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
+                  isSel ? meta.activeClass : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+                title={meta.labelKh}
+              >
+                {meta.short}
+              </button>
+            );
+          })}
         </div>
 
         {/* Month Filter Dropdown */}
@@ -235,7 +273,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                      <div className="mt-1 flex items-center gap-1 flex-wrap">
+                        <span
+                          className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded border ${
+                            TERM_META[getSheetTerm(sheet)].badgeClass
+                          }`}
+                        >
+                          {getSheetTerm(sheet)}
+                        </span>
                         <span
                           className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${programBadgeStyle(
                             sheet.program

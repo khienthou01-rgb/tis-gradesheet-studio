@@ -1,13 +1,176 @@
 import type {
+  AttendanceStatus,
   AuditIssue,
   ComputedStudentResult,
+  DailyAttendanceRecord,
   GradeRule,
   GradeSheet,
   SheetSummary,
   SubjectPreset,
+  TermCode,
   TermFormulaMode,
   TermStudentRow,
 } from '../types/gradebook';
+
+export const TERM_LIST: readonly TermCode[] = ['Term 1', 'Term 2', 'Term 3', 'Term 4'] as const;
+
+export const TERM_META: Record<
+  TermCode,
+  {
+    code: TermCode;
+    short: string;
+    labelKh: string;
+    badgeClass: string;
+    activeClass: string;
+  }
+> = {
+  'Term 1': {
+    code: 'Term 1',
+    short: 'T1',
+    labelKh: 'ត្រីមាសទី ១ (Term 1)',
+    badgeClass: 'bg-pink-50 text-[#C91E73] border-pink-200',
+    activeClass: 'bg-[#E5007E] text-white border-[#E5007E]',
+  },
+  'Term 2': {
+    code: 'Term 2',
+    short: 'T2',
+    labelKh: 'ត្រីមាសទី ២ (Term 2)',
+    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    activeClass: 'bg-indigo-600 text-white border-indigo-600',
+  },
+  'Term 3': {
+    code: 'Term 3',
+    short: 'T3',
+    labelKh: 'ត្រីមាសទី ៣ (Term 3)',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    activeClass: 'bg-emerald-600 text-white border-emerald-600',
+  },
+  'Term 4': {
+    code: 'Term 4',
+    short: 'T4',
+    labelKh: 'ត្រីមាសទី ៤ (Term 4)',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    activeClass: 'bg-amber-600 text-white border-amber-600',
+  },
+};
+
+export function inferTermFromMonth(month: string): TermCode {
+  if (month === 'តុលា' || month === 'វិច្ឆិកា' || month === 'ធ្នូ') return 'Term 1';
+  if (month === 'មករា' || month === 'កុម្ភៈ' || month === 'មីនា') return 'Term 2';
+  if (month === 'មេសា' || month === 'ឧសភា' || month === 'មិថុនា') return 'Term 3';
+  if (month === 'កក្កដា' || month === 'សីហា' || month === 'កញ្ញា') return 'Term 4';
+  return 'Term 1';
+}
+
+export function getSheetTerm(sheet: Pick<GradeSheet, 'term' | 'month'>): TermCode {
+  if (
+    sheet.term === 'Term 1' ||
+    sheet.term === 'Term 2' ||
+    sheet.term === 'Term 3' ||
+    sheet.term === 'Term 4'
+  ) {
+    return sheet.term;
+  }
+  return inferTermFromMonth(sheet.month);
+}
+
+export interface StudentAttendanceStats {
+  present: number;
+  excused: number;
+  unexcused: number;
+  late: number;
+  markedDays: number;
+  attendanceRate: number | null;
+}
+
+export function computeStudentAttendanceStats(
+  dailyAttendance: Record<string, Record<string, DailyAttendanceRecord>> | undefined,
+  studentId: string
+): StudentAttendanceStats {
+  let present = 0;
+  let excused = 0;
+  let unexcused = 0;
+  let late = 0;
+  if (dailyAttendance) {
+    for (const dateKey of Object.keys(dailyAttendance)) {
+      const rec = dailyAttendance[dateKey]?.[studentId];
+      if (!rec) continue;
+      if (rec.status === 'P') present += 1;
+      else if (rec.status === 'E') excused += 1;
+      else if (rec.status === 'U') unexcused += 1;
+      else if (rec.status === 'L') late += 1;
+    }
+  }
+  const markedDays = present + excused + unexcused + late;
+  const attended = present + late;
+  const attendanceRate = markedDays > 0 ? round2((attended / markedDays) * 100) : null;
+  return { present, excused, unexcused, late, markedDays, attendanceRate };
+}
+
+export function syncDailyAttendanceToSheet(
+  sheet: GradeSheet,
+  nextDailyAttendance: Record<string, Record<string, DailyAttendanceRecord>>
+): GradeSheet {
+  const hasAnyDate = Object.keys(nextDailyAttendance).some(
+    (d) => Object.keys(nextDailyAttendance[d] || {}).length > 0
+  );
+  if (!hasAnyDate) {
+    return { ...sheet, dailyAttendance: nextDailyAttendance };
+  }
+  const nextStudents = sheet.students.map((st) => {
+    const stats = computeStudentAttendanceStats(nextDailyAttendance, st.id);
+    return {
+      ...st,
+      excusedAbsences: stats.excused,
+      unexcusedAbsences: stats.unexcused,
+    };
+  });
+  return {
+    ...sheet,
+    dailyAttendance: nextDailyAttendance,
+    students: nextStudents,
+  };
+}
+
+export const ATTENDANCE_STATUS_META: Record<
+  AttendanceStatus,
+  {
+    code: AttendanceStatus;
+    shortKh: string;
+    labelKh: string;
+    badgeClass: string;
+    pillActiveClass: string;
+  }
+> = {
+  P: {
+    code: 'P',
+    shortKh: 'វ',
+    labelKh: 'វត្តមាន',
+    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    pillActiveClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
+  },
+  E: {
+    code: 'E',
+    shortKh: 'ច',
+    labelKh: 'មានច្បាប់',
+    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+    pillActiveClass: 'bg-sky-600 text-white border-sky-600 shadow-xs',
+  },
+  U: {
+    code: 'U',
+    shortKh: 'អ',
+    labelKh: 'អត់ច្បាប់',
+    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
+    pillActiveClass: 'bg-rose-600 text-white border-rose-600 shadow-xs',
+  },
+  L: {
+    code: 'L',
+    shortKh: 'យ',
+    labelKh: 'មកយឺត',
+    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+    pillActiveClass: 'bg-amber-500 text-white border-amber-500 shadow-xs',
+  },
+};
 
 export const KHMER_MONTHS = [
   'មករា',
@@ -442,16 +605,25 @@ export function getSheetPeriodLabel(sheet: GradeSheet): string {
 }
 
 export function sortClassSheetsChronologically(list: GradeSheet[]): GradeSheet[] {
+  const termOrder: Record<TermCode, number> = {
+    'Term 1': 1,
+    'Term 2': 2,
+    'Term 3': 3,
+    'Term 4': 4,
+  };
   const examOrder: Record<GradeSheet['examType'], number> = {
     ប្រចាំខែ: 1,
-    'ឆមាសទី ១': 2,
-    'ឆមាសទី ២': 3,
-    ប្រចាំឆ្នាំ: 4,
-    ផ្សេងៗ: 5,
+    'ប្រឡងបញ្ចប់ Term': 2,
+    'ឆមាសទី ១': 3,
+    'ឆមាសទី ២': 4,
+    ប្រចាំឆ្នាំ: 5,
+    ផ្សេងៗ: 6,
   };
   return [...list].sort((a, b) => {
     const yDiff = Number(a.year || 0) - Number(b.year || 0);
     if (yDiff !== 0) return yDiff;
+    const tDiff = (termOrder[getSheetTerm(a)] ?? 9) - (termOrder[getSheetTerm(b)] ?? 9);
+    if (tDiff !== 0) return tDiff;
     const eDiff = (examOrder[a.examType] ?? 9) - (examOrder[b.examType] ?? 9);
     if (eDiff !== 0) return eDiff;
     const mA = KHMER_MONTHS.indexOf(a.month as (typeof KHMER_MONTHS)[number]);
@@ -473,7 +645,10 @@ export function computeTermSummary(
   const orderedSheets = sortClassSheetsChronologically(classSheets);
   const monthlySheets = orderedSheets.filter((s) => s.examType === 'ប្រចាំខែ');
   const semesterSheets = orderedSheets.filter(
-    (s) => s.examType === 'ឆមាសទី ១' || s.examType === 'ឆមាសទី ២'
+    (s) =>
+      s.examType === 'ប្រឡងបញ្ចប់ Term' ||
+      s.examType === 'ឆមាសទី ១' ||
+      s.examType === 'ឆមាសទី ២'
   );
 
   // Map every student across sheets by normalized name (fallback to studentNo)
@@ -487,6 +662,8 @@ export function computeTermSummary(
       sheetAverages: Record<string, number | null>;
       totalExcused: number;
       totalUnexcused: number;
+      totalLate: number;
+      totalPresent: number;
     }
   >();
 
@@ -505,6 +682,8 @@ export function computeTermSummary(
           sheetAverages: {},
           totalExcused: 0,
           totalUnexcused: 0,
+          totalLate: 0,
+          totalPresent: 0,
         };
         studentMap.set(key, entry);
       } else if (!entry.gender && r.student.gender) {
@@ -513,6 +692,9 @@ export function computeTermSummary(
       entry.sheetAverages[sh.id] = r.average;
       entry.totalExcused += r.student.excusedAbsences || 0;
       entry.totalUnexcused += r.student.unexcusedAbsences || 0;
+      const dailyStats = computeStudentAttendanceStats(sh.dailyAttendance, r.student.id);
+      entry.totalLate += dailyStats.late;
+      entry.totalPresent += dailyStats.present;
     }
   }
 
@@ -525,12 +707,26 @@ export function computeTermSummary(
     return round2(valid.reduce((acc, v) => acc + v, 0) / valid.length);
   };
 
+  const sheetsByTerm: Record<TermCode, GradeSheet[]> = {
+    'Term 1': orderedSheets.filter((s) => getSheetTerm(s) === 'Term 1'),
+    'Term 2': orderedSheets.filter((s) => getSheetTerm(s) === 'Term 2'),
+    'Term 3': orderedSheets.filter((s) => getSheetTerm(s) === 'Term 3'),
+    'Term 4': orderedSheets.filter((s) => getSheetTerm(s) === 'Term 4'),
+  };
+
   const preliminary = Array.from(studentMap.values()).map((entry) => {
     const monthlyVals = monthlySheets.map((s) => entry.sheetAverages[s.id]);
     const monthlyAverage = avgOf(monthlyVals);
     const semesterExamAverage = avgOf(semesterSheets.map((s) => entry.sheetAverages[s.id]));
     const sem1Average = avgOf(sem1Sheets.map((s) => entry.sheetAverages[s.id]));
     const sem2Average = avgOf(sem2Sheets.map((s) => entry.sheetAverages[s.id]));
+
+    const termAverages: Record<TermCode, number | null> = {
+      'Term 1': avgOf(sheetsByTerm['Term 1'].map((s) => entry.sheetAverages[s.id])),
+      'Term 2': avgOf(sheetsByTerm['Term 2'].map((s) => entry.sheetAverages[s.id])),
+      'Term 3': avgOf(sheetsByTerm['Term 3'].map((s) => entry.sheetAverages[s.id])),
+      'Term 4': avgOf(sheetsByTerm['Term 4'].map((s) => entry.sheetAverages[s.id])),
+    };
 
     let finalAverage: number | null = null;
     if (formulaMode === 'equal-months') {
@@ -553,6 +749,8 @@ export function computeTermSummary(
       } else {
         finalAverage = sem1Average ?? sem2Average ?? monthlyAverage;
       }
+    } else if (formulaMode === 'annual-terms') {
+      finalAverage = avgOf(TERM_LIST.map((t) => termAverages[t]));
     }
 
     // Trend delta: latest scored period vs previous scored period
@@ -567,6 +765,7 @@ export function computeTermSummary(
     const gradeRule = getGradeForAverage(finalAverage, gradeScale);
     return {
       ...entry,
+      termAverages,
       monthlyAverage,
       semesterExamAverage,
       sem1Average,
