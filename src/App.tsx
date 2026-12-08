@@ -838,7 +838,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(false)}
-              className="absolute top-3.5 right-3 p-1.5 rounded-lg bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+              className="absolute top-[calc(env(safe-area-inset-top,0px)+14px)] right-3 p-1.5 rounded-lg bg-white/15 text-white hover:bg-white/25 cursor-pointer"
               aria-label="បិទបញ្ជីថ្នាក់"
             >
               <X className="w-4 h-4" />
@@ -849,8 +849,9 @@ export default function App() {
 
       {/* Right Main Area */}
       <div className="print-wrapper flex-1 min-w-0 w-full max-w-full flex flex-col">
-        {/* Dribbble-Inspired Airy iOS Mobile Greeting Bar (< lg) */}
-        <header className="no-print lg:hidden sticky top-0 z-30 bg-[#F7F7FA]/92 backdrop-blur-md px-4 pt-3 pb-2 flex items-center justify-between gap-2 font-khmer max-w-md w-full mx-auto">
+        {/* Dribbble-Inspired Airy iOS Mobile Greeting Bar (< lg) with full iPhone Safe-Area clearance */}
+        <header className="no-print lg:hidden sticky top-0 z-30 w-full bg-[#F7F7FA]/95 backdrop-blur-md border-b border-slate-200/60 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-2.5 font-khmer">
+          <div className="max-w-md w-full mx-auto flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
@@ -956,6 +957,7 @@ export default function App() {
                 </button>
               </>
             )}
+          </div>
           </div>
         </header>
 
@@ -1405,7 +1407,7 @@ export default function App() {
         </div>
 
         {/* Main Workspace Content */}
-        <main className="print-main flex-1 p-3 sm:p-5 overflow-x-hidden pb-20 lg:pb-6">
+        <main className="print-main flex-1 p-3 sm:p-5 overflow-x-hidden pb-[calc(env(safe-area-inset-bottom,0px)+88px)] lg:pb-6">
           {activeView === 'editor' &&
             (useMobileScoreUi ? (
               <MobileScoreEntry

@@ -115,9 +115,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="no-print w-72 shrink-0 bg-white border-r border-slate-200/90 flex flex-col h-screen sticky top-0 select-none">
+    <aside className="no-print w-72 shrink-0 bg-white border-r border-slate-200/90 flex flex-col h-[100dvh] sticky top-0 select-none">
       {/* Brand Header */}
-      <div className="px-4 py-4 border-b border-slate-100 bg-gradient-to-br from-[#3A0B2E] via-[#4D113D] to-[#6B1551] text-white">
+      <div className="px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-4 border-b border-slate-100 bg-gradient-to-br from-[#3A0B2E] via-[#4D113D] to-[#6B1551] text-white">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-full bg-white p-0.5 shadow-md shrink-0 flex items-center justify-center">
             <img
