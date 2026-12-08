@@ -12,7 +12,12 @@ interface CertificateViewProps {
 
 type CertStyle = 'modern-wave' | 'royal-frame';
 type CertTemplate = 'bilingual' | 'khmer' | 'english';
-type CertThemeKey = 'crimson-gold' | 'tis-royal' | 'imperial-navy' | 'emerald-gold';
+type CertThemeKey =
+  | 'tis-uniform'
+  | 'crimson-gold'
+  | 'tis-royal'
+  | 'imperial-navy'
+  | 'emerald-gold';
 type AwardPresetKey =
   | 'monthly-honor'
   | 'semester-star'
@@ -75,11 +80,39 @@ interface CertTheme {
   pillBg: string;
   ribbonLeft: string;
   ribbonRight: string;
+  studentNameColor?: string;
+  rosetteColor?: string;
+  topRibbonStart?: string;
+  topRibbonMid?: string;
+  topRibbonEnd?: string;
+  facetTint?: string;
 }
 
 const CERT_THEMES: Record<CertThemeKey, CertTheme> = {
+  'tis-uniform': {
+    labelKh: 'ឯកសណ្ឋានសាលា TIS ផ្កាឈូក-សូកូឡា ★ (TIS Uniform)',
+    primary: '#592C1E',
+    primaryDeep: '#3A1B12',
+    accent: '#C91E73',
+    waveCream: '#FDECF4',
+    waveSand: '#F1A6C7',
+    waveHighlight: '#7C422E',
+    gold: '#C6933A',
+    goldBright: '#F8E1A2',
+    goldDark: '#7D4E24',
+    paper: '#FFFCFD',
+    pillBg: '#FDF2F8',
+    ribbonLeft: '#592C1E',
+    ribbonRight: '#C91E73',
+    studentNameColor: '#C2186A',
+    rosetteColor: '#C91E73',
+    topRibbonStart: '#E23B8C',
+    topRibbonMid: '#BD1A69',
+    topRibbonEnd: '#68213A',
+    facetTint: '#F9F2F5',
+  },
   'crimson-gold': {
-    labelKh: 'ក្រហម-មាស ស្តង់ដារផ្លូវការ ★ (Crimson & Gold)',
+    labelKh: 'ក្រហម-មាស ស្តង់ដារផ្លូវការ (Crimson & Gold)',
     primary: '#9B0E16',
     primaryDeep: '#6A050B',
     accent: '#B91C1C',
@@ -285,9 +318,9 @@ const ModernWaveBackgroundSvg: React.FC<{
     >
       <defs>
         <linearGradient id={facetGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#EFF2F7" stopOpacity="0.85" />
-          <stop offset="50%" stopColor="#F8F9FC" stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#E9EDF5" stopOpacity="0.7" />
+          <stop offset="0%" stopColor={theme.facetTint || '#EFF2F7'} stopOpacity="0.85" />
+          <stop offset="50%" stopColor="#FDFBFC" stopOpacity="0.65" />
+          <stop offset="100%" stopColor={theme.facetTint || '#E9EDF5'} stopOpacity="0.7" />
         </linearGradient>
 
         <linearGradient id={goldWaveId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -316,10 +349,10 @@ const ModernWaveBackgroundSvg: React.FC<{
         </linearGradient>
 
         <linearGradient id={ribbonTopId} x1="0%" y1="0%" x2="100%" y2="80%">
-          <stop offset="0%" stopColor={theme.primaryDeep} />
-          <stop offset="45%" stopColor={theme.waveHighlight} />
-          <stop offset="78%" stopColor={theme.primary} />
-          <stop offset="100%" stopColor={theme.primaryDeep} />
+          <stop offset="0%" stopColor={theme.topRibbonEnd || theme.primaryDeep} />
+          <stop offset="45%" stopColor={theme.topRibbonStart || theme.waveHighlight} />
+          <stop offset="78%" stopColor={theme.topRibbonMid || theme.primary} />
+          <stop offset="100%" stopColor={theme.topRibbonEnd || theme.primaryDeep} />
         </linearGradient>
 
         <linearGradient id={ribbonBotId} x1="0%" y1="100%" x2="100%" y2="0%">
@@ -352,11 +385,11 @@ const ModernWaveBackgroundSvg: React.FC<{
         fill={theme.waveCream}
       />
 
-      {/* Layer 2: Warm Sand-Champagne Mid Curve */}
+      {/* Layer 2: Warm Sand-Champagne / Uniform Pink Mid Curve */}
       <path
         d="M0 0 L198 0 C74 96 28 272 82 456 C132 618 250 722 396 794 L0 794 Z"
         fill={theme.waveSand}
-        fillOpacity="0.72"
+        fillOpacity="0.82"
       />
 
       {/* Layer 3: Sweeping Metallic Brushed Gold Arc */}
@@ -546,8 +579,13 @@ const TopRightAwardMedallion: React.FC<{
           strokeOpacity="0.85"
         />
 
-        {/* Crimson Scalloped Outer Rosette */}
-        <path d={scallopPath} fill={theme.primary} stroke={theme.primaryDeep} strokeWidth="1" />
+        {/* Scalloped Outer Rosette */}
+        <path
+          d={scallopPath}
+          fill={theme.rosetteColor || theme.primary}
+          stroke={theme.primaryDeep}
+          strokeWidth="1"
+        />
 
         {/* Embossed Metallic Gold Coin Disc */}
         <circle cx={cx} cy={cy} r="39.5" fill={`url(#${goldRimId})`} />
@@ -659,8 +697,13 @@ const ConicalBottomGoldSeal: React.FC<{
         <path d="M35 72 L33 104 L46 96 L59 104 L57 72 Z" fill={theme.primary} />
         <path d="M40 73 L40 99 L46 95 L52 99 L52 73 Z" fill={theme.goldBright} fillOpacity="0.92" />
 
-        {/* Wavy Crimson Outer Rosette */}
-        <path d={outerRosette} fill={theme.primary} stroke={theme.primaryDeep} strokeWidth="0.9" />
+        {/* Wavy Outer Rosette */}
+        <path
+          d={outerRosette}
+          fill={theme.rosetteColor || theme.primary}
+          stroke={theme.primaryDeep}
+          strokeWidth="0.9"
+        />
 
         {/* Metallic Brushed-Gold Sunburst Disc */}
         <circle cx={cx} cy={cy} r="29" fill={`url(#${sheenA})`} stroke="#8F6012" strokeWidth="1.2" />
@@ -1330,7 +1373,7 @@ const ModernWaveCertificatePage: React.FC<{
                   ? 'font-moul text-[42px] leading-snug px-8'
                   : 'font-cert-script text-[66px] leading-[1.12] px-8 tracking-wide'
               }
-              style={{ color: theme.primary }}
+              style={{ color: theme.studentNameColor || theme.primary }}
             >
               {studentName}
             </div>
@@ -1729,7 +1772,7 @@ const RoyalFramedCertificatePage: React.FC<{
                   : 'font-cert-script text-[58px] leading-[1.12] px-12 pb-1'
               }
               style={{
-                color: theme.primary,
+                color: theme.studentNameColor || theme.primary,
                 borderBottom: `2px solid ${theme.gold}`,
               }}
             >
@@ -1925,6 +1968,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
   const [themeKey, setThemeKey] = useState<CertThemeKey>(() => {
     const th = new URLSearchParams(window.location.search).get('certTheme');
     if (
+      th === 'tis-uniform' ||
       th === 'crimson-gold' ||
       th === 'tis-royal' ||
       th === 'imperial-navy' ||
@@ -1932,7 +1976,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     ) {
       return th;
     }
-    return 'crimson-gold';
+    return 'tis-uniform';
   });
   const [presetKey, setPresetKey] = useState<AwardPresetKey>('monthly-honor');
   const [scope, setScope] = useState<SelectionScope>('top3');
