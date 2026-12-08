@@ -1231,10 +1231,14 @@ const ModernWaveCertificatePage: React.FC<{
                     {schoolNameEn}
                   </div>
                   <div
-                    className="font-official text-[11.5px] font-semibold mt-0.5"
+                    className="inline-flex items-center justify-center gap-2.5 mt-1"
                     style={{ color: theme.goldDark }}
                   >
-                    {schoolNameKh} • 天心国际学校
+                    <span className="font-moul text-[16.5px] leading-snug">{schoolNameKh}</span>
+                    <span className="text-[13px] opacity-75">•</span>
+                    <span className="font-sans text-[15.5px] font-bold tracking-[0.12em] leading-snug">
+                      天心国际学校
+                    </span>
                   </div>
                 </>
               ) : (
@@ -1323,7 +1327,7 @@ const ModernWaveCertificatePage: React.FC<{
             <div
               className={
                 nameIsKhmer
-                  ? 'font-moul text-[36px] leading-snug px-8'
+                  ? 'font-moul text-[42px] leading-snug px-8'
                   : 'font-cert-script text-[66px] leading-[1.12] px-8 tracking-wide'
               }
               style={{ color: theme.primary }}
@@ -1608,8 +1612,15 @@ const RoyalFramedCertificatePage: React.FC<{
                   >
                     {schoolNameEn}
                   </div>
-                  <div className="font-official text-[12px] font-semibold text-slate-600 -mt-0.5">
-                    {schoolNameKh} • 天心国际学校
+                  <div
+                    className="inline-flex items-center justify-center gap-2.5 mt-0.5"
+                    style={{ color: theme.goldDark }}
+                  >
+                    <span className="font-moul text-[16px] leading-snug">{schoolNameKh}</span>
+                    <span className="text-[13px] opacity-75">•</span>
+                    <span className="font-sans text-[15px] font-bold tracking-[0.12em] leading-snug">
+                      天心国际学校
+                    </span>
                   </div>
                 </>
               ) : (
@@ -1714,7 +1725,7 @@ const RoyalFramedCertificatePage: React.FC<{
             <div
               className={
                 nameIsKhmer
-                  ? 'font-moul text-[34px] leading-snug px-12 pb-1'
+                  ? 'font-moul text-[38px] leading-snug px-12 pb-1'
                   : 'font-cert-script text-[58px] leading-[1.12] px-12 pb-1'
               }
               style={{
